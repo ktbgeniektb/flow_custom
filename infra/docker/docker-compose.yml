@@ -1,0 +1,39 @@
+services:
+    app:
+        build:
+            context: ../..
+            dockerfile: infra/docker/Dockerfile
+        env_file: .env.docker
+        depends_on: [db]
+        volumes:
+            - ../../:/var/www/html
+            - app-storage:/var/www/html/storage
+        networks: [webnet]
+
+    web:
+        image: nginx:1.27-alpine
+        depends_on: [app]
+        ports: ["8080:80"] # → http://localhost:8080
+        volumes:
+            - ../../:/var/www/html:ro
+            - app-storage:/var/www/html/storage
+            - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+        networks: [webnet]
+
+    db:
+        image: mysql:8.0
+        environment:
+            MYSQL_DATABASE: project_hub
+            MYSQL_USER: hub
+            MYSQL_PASSWORD: hubpass
+            MYSQL_ROOT_PASSWORD: rootpass
+        ports: ["33060:3306"] # MySQLクライアントで接続するなら
+        volumes: [db-data:/var/lib/mysql]
+        networks: [webnet]
+
+volumes:
+    app-storage:
+    db-data:
+
+networks:
+    webnet:
